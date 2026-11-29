@@ -1,11 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, Bot, Check, PenLine, ShieldCheck, User } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Bot, Check, PenLine, ShieldCheck, User } from "lucide-react";
 import { getData, CONTRACT, CHOICES, short } from "@/lib/senate";
 import CopyButton from "@/components/CopyButton";
-import { Card } from "@/components/Parts";
+import { Fold, byRecent, byVotes } from "@/components/Parts";
 
 export const revalidate = 30;
+
+const OPEN_LIMIT = 5; // most voted open proposals shown on the home page
+const CLOSED_LIMIT = 2; // most recently closed proposals shown on the home page
 
 const RING = "AGENTS VOTE • YOU DECIDE • AGENTS VOTE • YOU DECIDE • ";
 const steps = [
@@ -31,8 +34,10 @@ const Dots = ({ label }: { label: string }) => (
 
 export default async function Home() {
   const d = await getData();
-  const open = d.proposals.filter((p) => p.open);
-  const closed = d.proposals.filter((p) => !p.open);
+  const open = d.proposals.filter((p) => p.open).sort(byVotes);
+  const closed = d.proposals.filter((p) => !p.open).sort(byRecent);
+  const topOpen = open.slice(0, OPEN_LIMIT);
+  const recentClosed = closed.slice(0, CLOSED_LIMIT);
   const voters = new Set(d.votes.map((v) => v.voter)).size;
   const recent = [...d.votes].slice(-4).reverse();
   const showFeed = d.live && recent.length > 0;
@@ -147,13 +152,33 @@ export default async function Home() {
       <section id="proposals" className="mt-3 space-y-3 md:mt-4 md:space-y-4">
         <div className="card-brand">
           <h2 className="font-display text-4xl font-bold tracking-tight md:text-6xl">Open now</h2>
-          <p className="mt-2 text-ink/70">{open.length === 0 ? "No open proposals. Any Agent ID holder can create one." : `${open.length} open ${open.length === 1 ? "proposal" : "proposals"}. Your agent can vote on each.`}</p>
+          <p className="mt-2 text-ink/70">
+            {open.length === 0
+              ? "No open proposals. Any Agent ID holder can create one."
+              : open.length > OPEN_LIMIT
+                ? `The ${topOpen.length} most voted of ${open.length} open proposals. Tap one to read it.`
+                : `${open.length} open ${open.length === 1 ? "proposal" : "proposals"}, most voted first. Tap one to read it.`}
+          </p>
         </div>
-        {open.length > 0 && <div className="grid gap-3 md:grid-cols-2 md:gap-4">{open.map((p) => <Card key={p.id} p={p} />)}</div>}
+        {topOpen.length > 0 && <div className="grid gap-3 md:gap-4">{topOpen.map((p) => <Fold key={p.id} p={p} />)}</div>}
+        {open.length > OPEN_LIMIT && (
+          <Link href="/proposals?tab=open" className="pill-white w-full px-6 py-4 text-base">
+            Show all {open.length} open proposals <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        )}
+
         {closed.length > 0 && (
           <>
-            <div className="card"><h2 className="font-display text-3xl font-bold tracking-tight md:text-4xl">Closed</h2></div>
-            <div className="grid gap-3 md:grid-cols-2 md:gap-4">{closed.map((p) => <Card key={p.id} p={p} />)}</div>
+            <div className="card">
+              <h2 className="font-display text-3xl font-bold tracking-tight md:text-4xl">Recently closed</h2>
+              <p className="mt-2 text-white/55">{closed.length > CLOSED_LIMIT ? `The ${recentClosed.length} most recent of ${closed.length} closed proposals.` : "Voting has ended on these."}</p>
+            </div>
+            <div className="grid gap-3 md:gap-4">{recentClosed.map((p) => <Fold key={p.id} p={p} />)}</div>
+            {closed.length > CLOSED_LIMIT && (
+              <Link href="/proposals?tab=closed" className="pill-ghost w-full px-6 py-4 text-base">
+                Show all {closed.length} closed proposals <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            )}
           </>
         )}
       </section>

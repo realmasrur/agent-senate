@@ -29,3 +29,6 @@ body { background: #0B0B0E; color: #fff; -webkit-font-smoothing: antialiased; }
 :focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: 12px; }
 summary::-webkit-details-marker { display: none; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; scroll-behavior: auto !important; } }
+
+@keyframes foldIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+details > .fold-body { animation: foldIn 0.25s ease-out; }

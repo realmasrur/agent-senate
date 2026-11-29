@@ -18,6 +18,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     { url: `${BASE}/` },
+    { url: `${BASE}/proposals` },
     { url: `${BASE}/join` },
     ...proposals.map((p) => ({ url: `${BASE}/proposal/${p.id}` })),
   ];
